@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Lernwörter">
+<title>Lernwörter-Trainer</title>
+<style>
+  :root{
+    --bg:#f4f1ea; --card:#fff; --ink:#23324a; --muted:#6b7689;
+    --blue:#3b6fd8; --blue-l:#e6eefc; --green:#2f9e5b; --green-l:#e3f5ea;
+    --red:#d9534f; --red-l:#fbe6e5; --yellow:#ffe58a; --orange:#f39c32;
+    --radius:20px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+    font-size:20px;line-height:1.4;min-height:100vh}
+  header{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 24px;background:var(--ink);color:#fff}
+  header h1{font-size:24px;margin:0}
+  header button{background:transparent;color:#fff;border:2px solid #fff6;border-radius:12px;
+    font-size:17px;padding:8px 14px}
+  main{max-width:860px;margin:0 auto;padding:24px 18px 60px}
+  .card{background:var(--card);border-radius:var(--radius);padding:28px;
+    box-shadow:0 4px 18px #0001;margin-bottom:20px}
+  h2{margin:0 0 14px;font-size:26px}
+  .muted{color:var(--muted);font-size:17px}
+  button{font:inherit;cursor:pointer;border:none;touch-action:manipulation}
+  .btn{background:var(--blue);color:#fff;border-radius:16px;padding:16px 26px;font-size:22px;font-weight:600}
+  .btn.sec{background:var(--blue-l);color:var(--blue)}
+  .btn.green{background:var(--green)}
+  .btn:disabled{opacity:.4}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+  .tile{background:#fff;border:3px solid #dfe4ee;border-radius:18px;padding:16px;text-align:left}
+  .tile.on{border-color:var(--blue);background:var(--blue-l)}
+  .tile b{display:block;font-size:20px;margin-bottom:4px}
+  .tile span{font-size:15px;color:var(--muted)}
+  .tile .bar{height:8px;background:#e8ebf1;border-radius:4px;margin-top:10px;overflow:hidden}
+  .tile .bar i{display:block;height:100%;background:var(--green)}
+  .toggle{display:flex;align-items:center;gap:12px;font-size:18px;margin:6px 0}
+  .toggle input{width:28px;height:28px}
+  .progress{height:12px;background:#e3e7ef;border-radius:6px;overflow:hidden;margin-bottom:18px}
+  .progress i{display:block;height:100%;background:var(--blue);transition:width .3s}
+  .steps{display:flex;gap:8px;margin-bottom:18px}
+  .steps span{flex:1;text-align:center;font-size:14px;padding:6px 4px;border-radius:10px;background:#eef1f6;color:var(--muted)}
+  .steps span.act{background:var(--blue);color:#fff}
+  .steps span.done{background:var(--green-l);color:var(--green)}
+  .speak{display:flex;gap:16px;align-items:center;margin-bottom:10px}
+  .speakbtn{width:84px;height:84px;border-radius:50%;background:var(--orange);color:#fff;font-size:40px;flex:none}
+  .sentence{font-size:24px}
+  .gap{display:inline-block;min-width:110px;border-bottom:3px solid var(--ink);margin:0 4px}
+  .shown{font-size:34px;font-weight:700;letter-spacing:1px}
+  .q{font-size:24px;font-weight:700;margin:22px 0 14px}
+  .choice{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .choice.one{grid-template-columns:1fr}
+  .choice.three{grid-template-columns:1fr 1fr 1fr}
+  .opt{background:#fff;border:3px solid #d7deea;border-radius:18px;padding:20px 14px;font-size:22px;font-weight:600;color:var(--ink);min-height:84px}
+  .opt small{display:block;font-weight:400;font-size:16px;color:var(--muted);margin-top:4px}
+  .opt.big{font-size:34px}
+  .opt.right{border-color:var(--green);background:var(--green-l)}
+  .opt.wrong{border-color:var(--red);background:var(--red-l)}
+  .opt.missed{border-color:var(--green);border-style:dashed}
+  .check{display:flex;align-items:center;gap:16px;text-align:left;width:100%;margin-bottom:12px;min-height:76px}
+  .check .box{width:40px;height:40px;border:3px solid #9aa6bb;border-radius:10px;flex:none;
+    display:flex;align-items:center;justify-content:center;font-size:30px;color:var(--blue)}
+  .check.sel .box{border-color:var(--blue)}
+  .check .lbl{font-size:20px;font-weight:600}
+  .fb{border-radius:16px;padding:14px 18px;margin:16px 0;font-size:20px}
+  .fb.ok{background:var(--green-l);color:#1e6b3e}
+  .fb.no{background:var(--red-l);color:#8f2a27}
+  .fb.info{background:var(--blue-l);color:#244a94}
+  input.write{width:100%;font-size:44px;padding:18px 20px;border:3px solid #c5cedd;border-radius:18px;
+    font-family:inherit;color:var(--ink);background:#fbfcff;min-height:110px}
+  input.write:focus{outline:none;border-color:var(--blue)}
+  .word{font-size:40px;font-weight:700;letter-spacing:1px}
+  mark{background:var(--yellow);border-radius:6px;padding:0 2px;color:inherit}
+  .attempt{font-size:32px;text-decoration:line-through;color:var(--red)}
+  .stars{font-size:40px;letter-spacing:4px}
+  table{width:100%;border-collapse:collapse;font-size:18px}
+  td,th{padding:8px 6px;border-bottom:1px solid #eef0f4;text-align:left}
+  .pill{display:inline-block;padding:2px 10px;border-radius:10px;font-size:15px}
+  .pill.ok{background:var(--green-l);color:var(--green)}
+  .pill.no{background:var(--red-l);color:var(--red)}
+  .footer-actions{display:flex;justify-content:space-between;gap:14px;margin-top:22px;flex-wrap:wrap}
+  .ownw{background:var(--blue-l);border-radius:12px;padding:6px 6px 6px 14px;font-size:20px;display:inline-flex;align-items:center;gap:8px}
+  .ownw small{color:var(--muted);font-size:14px}
+  .ownw button{background:#fff;border-radius:8px;width:34px;height:34px;color:var(--red);font-size:18px}
+  .letters{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .letters button{min-width:52px;height:64px;font-size:34px;font-weight:700;border-radius:12px;background:#f1f3f8;color:var(--ink);border:2px solid #d7deea}
+  .letters button.on{background:var(--yellow);border-color:var(--orange)}
+  .letters .sp{min-width:20px;background:none;border:none}
+  .cand{display:flex;gap:10px;align-items:center;margin-bottom:10px}
+  .cand input[type=checkbox]{width:30px;height:30px;flex:none}
+  .cand input[type=text]{flex:1;font-size:24px;padding:10px 14px;border:2px solid #d7deea;border-radius:12px}
+  .filebtn{position:relative;overflow:hidden}
+  .filebtn input{position:absolute;inset:0;opacity:0;font-size:100px}
+  input.small{font-size:22px;padding:12px 14px;border:2px solid #d7deea;border-radius:12px;width:100%;font-family:inherit}
+  @media (max-width:600px){.choice.three{grid-template-columns:1fr}.opt.big{font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+  <h1>✏️ Lernwörter-Trainer</h1>
+  <button id="homeBtn" onclick="showHome()" style="display:none">Übersicht</button>
+</header>
+<main id="app"></main>
+
+<script>
+/* ============================================================
+   DATEN
+   t: Wortart  N = Nomen, V = Verb, A = Adjektiv, X = anderes Wort
+   f: Wort, um das es bei Groß/klein geht (bei Wortgruppen)
+   r: Begründungen, die passen   ok: auch nicht falsch
+   s: Stolperstellen   z: Lückensatz (___ = Lernwort)
+   ============================================================ */
+const LISTS = [
+ {id:"lw1", name:"Lernwörter 1", words:[
+  {w:"Erlebnis", t:"N", r:["artikel","endung"], s:["b","nis"], z:"Der Ausflug war ein tolles ___."},
+  {w:"Bäcker", t:"N", r:["artikel","sehen"], s:["ä","ck"], z:"Wir kaufen Brezen beim ___."},
+  {w:"Berg", t:"N", r:["artikel","sehen"], s:["g"], z:"Wir wandern auf den ___."},
+  {w:"schnell", t:"A", r:["wie","steigern"], s:["ll"], z:"Der Hase rennt sehr ___."},
+  {w:"schwimmen", t:"V", r:["tun","beugen","en"], s:["mm"], z:"Im Sommer gehen wir im See ___."},
+  {w:"glücklich", t:"A", r:["wie","steigern","endungA"], s:["ü","ck"], z:"Nach dem Spiel war ich ___."}
+ ]},
+ {id:"lw2", name:"Lernwörter 2", words:[
+  {w:"Kuh", t:"N", r:["artikel","sehen"], s:["h"], z:"Die ___ steht auf der Weide."},
+  {w:"Wiese", t:"N", r:["artikel","sehen"], s:["ie"], z:"Auf der ___ wachsen Blumen."},
+  {w:"Schuh", t:"N", r:["artikel","sehen"], s:["h"], z:"Mein linker ___ ist zu klein."},
+  {w:"gehen", t:"V", r:["tun","beugen","en"], s:["h"], z:"Wir ___ zusammen zur Schule."},
+  {w:"blühen", t:"V", r:["tun","beugen","en"], s:["ü","h"], z:"Im Frühling ___ die Blumen."},
+  {w:"stehen", t:"V", r:["tun","beugen","en"], s:["h"], z:"Die Kinder ___ in einer Reihe."},
+  {w:"Füller", t:"N", r:["artikel","sehen"], s:["ll"], z:"Ich schreibe mit meinem ___."},
+  {w:"Sonne", t:"N", r:["artikel","sehen"], s:["nn"], z:"Die ___ scheint warm."}
+ ]},
+ {id:"lw3", name:"Lernwörter 3", words:[
+  {w:"diskutieren", t:"V", r:["tun","beugen","en"], s:["ie"], z:"Wir ___ über das Spiel."},
+  {w:"Beispiel", t:"N", r:["artikel"], s:["ei","ie"], z:"Kannst du mir ein ___ geben?"},
+  {w:"Arzt", t:"N", r:["artikel","sehen"], s:["zt"], z:"Wenn ich krank bin, gehe ich zum ___."},
+  {w:"Klasse", t:"N", r:["artikel","sehen"], s:["ss"], z:"Meine ___ macht einen Ausflug."},
+  {w:"rollen", t:"V", r:["tun","beugen","en"], s:["ll"], z:"Die Kugeln ___ über den Boden."},
+  {w:"können", t:"V", r:["beugen","en"], ok:["tun"], s:["ö","nn"], z:"Wir ___ schon gut lesen."},
+  {w:"nervig", t:"A", r:["wie","steigern","endungA"], s:["v","ig"], z:"Der laute Lärm ist ___."},
+  {w:"sagen", t:"V", r:["tun","beugen","en"], s:["g"], z:"Was willst du mir ___?"},
+  {w:"Brief", t:"N", r:["artikel","sehen"], s:["ie"], z:"Oma schreibt mir einen ___."},
+  {w:"bekommt", t:"V", r:["beugen","en"], ok:["tun"], s:["mm"], z:"Mein Bruder ___ ein Geschenk."}
+ ]},
+ {id:"lw4", name:"Lernwörter Kian", words:[
+  {w:"Alter", t:"N", r:["artikel"], s:["A"], z:"In deinem ___ war ich auch so groß."},
+  {w:"Grüße", t:"N", r:["artikel"], s:["ü","ß"], z:"Viele liebe ___ von Oma!"},
+  {w:"wieder", t:"X", r:["keinart","wo"], s:["ie"], z:"Morgen scheint ___ die Sonne."},
+  {w:"Zusammenhalt", t:"N", r:["artikel"], s:["mm"], z:"In unserer Klasse ist der ___ groß."},
+  {w:"Gemeinschaft", t:"N", r:["artikel","endung"], s:["ei","schaft"], z:"Wir sind eine starke ___."},
+  {w:"sehr", t:"X", r:["keinart","wo"], s:["h"], z:"Das Eis schmeckt ___ gut."},
+  {w:"draußen", t:"X", r:["keinart","wo"], s:["au","ß"], z:"Wir spielen gern ___."},
+  {w:"schwierig", t:"A", r:["wie","steigern","endungA"], s:["ie","ig"], z:"Die Aufgabe ist ___."}
+ ]},
+ {id:"lw5", name:"Lernwörter 5", words:[
+  {w:"Pfütze", t:"N", r:["artikel","sehen"], s:["Pf","tz"], z:"Ich springe in die ___."},
+  {w:"Platz", t:"N", r:["artikel","sehen"], s:["tz"], z:"Auf dem ___ steht ein Brunnen."},
+  {w:"Länder", t:"N", r:["artikel","sehen"], s:["ä"], z:"Wir lernen viele ___ kennen."},
+  {w:"Märchen", t:"N", r:["artikel"], s:["ä"], z:"Mama liest mir ein ___ vor."},
+  {w:"Familie", t:"N", r:["artikel","sehen"], s:["ie"], z:"Meine ___ fährt in den Urlaub."},
+  {w:"sie kamen", f:"kamen", t:"V", r:["tun","beugen","en"], s:["m"], z:"Wir freuten uns, als ___."},
+  {w:"sie gingen", f:"gingen", t:"V", r:["tun","beugen","en"], s:["ng"], z:"Es regnete, als ___."},
+  {w:"es war einmal", f:"einmal", t:"X", r:["keinart","wo"], s:["einmal"], z:"Viele Märchen beginnen mit: ___ …"}
+ ]},
+ {id:"lw6", name:"Lernwörter 6", words:[
+  {w:"Zwerg", t:"N", r:["artikel","sehen"], s:["g"], z:"Der ___ hat einen roten Hut."},
+  {w:"Dorf", t:"N", r:["artikel","sehen"], s:["f"], z:"Oma wohnt in einem kleinen ___."},
+  {w:"Nächte", t:"N", r:["artikel"], ok:["sehen"], s:["ä"], z:"Im Winter sind die ___ lang."},
+  {w:"sie aßen", f:"aßen", t:"V", r:["tun","beugen","en"], s:["ß"], z:"Ich weiß nicht mehr, was ___."},
+  {w:"er saß", f:"saß", t:"V", r:["tun","beugen","en"], s:["ß"], z:"Der Stuhl, auf dem ___, war wackelig."},
+  {w:"sie schliefen", f:"schliefen", t:"V", r:["tun","beugen","en"], s:["ie"], z:"Es war ganz still, weil ___."},
+  {w:"ich schnitt", f:"schnitt", t:"V", r:["tun","beugen","en"], s:["tt"], z:"Das ist das Papier, das ___."},
+  {w:"sie hießen", f:"hießen", t:"V", r:["beugen","en"], ok:["tun"], s:["ie","ß"], z:"Ich weiß nicht mehr, wie ___."}
+ ]}
+];
+
+const TYPES = {
+  N:{name:"Nomen", sub:"Namenwort", cls:"groß"},
+  V:{name:"Verb", sub:"Tunwort", cls:"klein"},
+  A:{name:"Adjektiv", sub:"Wiewort", cls:"klein"},
+  X:{name:"anderes Wort", sub:"z. B. wo? wann? wie oft?", cls:"klein"}
+};
+const REASONS = {
+  N:[
+    {k:"artikel", t:"Ich kann der, die oder das davorsetzen", ex:"Artikelprobe"},
+    {k:"endung",  t:"Es endet auf -heit, -keit, -ung, -nis oder -schaft", ex:"Endungsprobe"},
+    {k:"sehen",   t:"Man kann es sehen oder anfassen", ex:"Mensch, Tier, Ding, Ort"}
+  ],
+  V:[
+    {k:"tun",    t:"Man kann es tun", ex:"Was tust du?"},
+    {k:"beugen", t:"Man kann es verändern", ex:"ich gehe, du gehst, er ging"},
+    {k:"en",     t:"Die Grundform endet auf -en", ex:"gehen, essen, sitzen"}
+  ],
+  A:[
+    {k:"wie",      t:"Es sagt, wie etwas oder jemand ist", ex:"Wie ist es?"},
+    {k:"steigern", t:"Man kann es steigern", ex:"schnell, schneller, am schnellsten"},
+    {k:"endungA",  t:"Es endet auf -ig, -lich oder -isch", ex:"lustig, fröhlich"}
+  ],
+  X:[
+    {k:"keinart", t:"Ich kann keinen Artikel davorsetzen", ex:"der wieder? Geht nicht!"},
+    {k:"wo",      t:"Es sagt, wo, wann, wie oft oder wie sehr", ex:"draußen, wieder, sehr"}
+  ]
+};
+
+/* ============================================================
+   SPEICHER
+   ============================================================ */
+const KEY = "lernwoerter-trainer-v1";
+let store = load();
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {stats:{},sel:["lw6"],copy:false}; }catch(e){ return {stats:{},sel:["lw6"],copy:false}; } }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
+function stat(w){ return store.stats[w] || (store.stats[w]={box:0,right:0,wrong:0}); }
+
+/* ============================================================
+   SPRACHE
+   ============================================================ */
+let voice = null;
+function pickVoice(){
+  const vs = speechSynthesis.getVoices().filter(v=>v.lang && v.lang.toLowerCase().startsWith("de"));
+  voice = vs.find(v=>/anna|petra|helena|markus|yannick/i.test(v.name)) || vs[0] || null;
+}
+if("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(parts){
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  parts.forEach(p=>{
+    const u = new SpeechSynthesisUtterance(p);
+    u.lang="de-DE"; u.rate=0.8; if(voice) u.voice=voice;
+    speechSynthesis.speak(u);
+  });
+}
+function sayItem(it){
+  const full = it.z.replace("___", it.w).replace(" …","");
+  speak(it.z==="___" ? [it.w, it.w] : [it.w, full, it.w]);
+}
+
+/* ============================================================
+   HILFSFUNKTIONEN
+   ============================================================ */
+const $ = s=>document.querySelector(s);
+const esc = s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
+function focusWord(it){ return it.f || it.w; }
+function isBig(it){ return it.t==="N"; }
+function norm(s){ return s.normalize("NFC").replace(/\s+/g," ").trim(); }
+function highlight(word, parts){
+  const marks = new Array(word.length).fill(false);
+  (parts||[]).forEach(p=>{ const i = word.indexOf(p); if(i>=0) for(let k=i;k<i+p.length;k++) marks[k]=true; });
+  let out="", open=false;
+  for(let i=0;i<word.length;i++){
+    if(marks[i]&&!open){out+="<mark>";open=true;}
+    if(!marks[i]&&open){out+="</mark>";open=false;}
+    out+=esc(word[i]);
+  }
+  if(open) out+="</mark>";
+  return out;
+}
+
+/* ============================================================
+   ÜBERSICHT
+   ============================================================ */
+function showHome(){
+  $("#homeBtn").style.display="none";
+  const all = allWords();
+  const learned = all.filter(w=>stat(w.w).box>=2).length;
+  const weak = all.filter(w=>{const s=stat(w.w);return s.wrong>0 && s.box<2;});
+  $("#app").innerHTML = `
+    <div class="card">
+      <h2>Alle ${all.length} Lernwörter üben</h2>
+      <div class="progress"><i style="width:${Math.round(learned/all.length*100)}%"></i></div>
+      <p>${learned} von ${all.length} Wörtern sicher${weak.length?` · <b>${weak.length}</b> Wörter brauchen noch Übung und kommen öfter dran`:""}</p>
+      ${weak.length?`<p class="muted">Üben: ${weak.map(w=>esc(w.w)).join(" · ")}</p>`:""}
+      <label class="toggle"><input type="checkbox" ${store.copy?"checked":""} onchange="store.copy=this.checked;save()">
+        Abschreib-Modus (Wort wird angezeigt, sonst Diktat)</label>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" onclick="start()">Los geht's ▶</button>
+        <button class="btn sec" onclick="showAdd()">➕ Neue Wörter</button>
+      </div>
+    </div>
+    ${(store.custom||[]).length?`<div class="card"><h2>Eigene Wörter</h2><div class="row">
+      ${store.custom.map((w,i)=>`<span class="ownw">${esc(w.w)} <small>${TYPES[w.t].name}</small>
+        <button onclick="delOwn(${i})" aria-label="löschen">✕</button></span>`).join("")}</div></div>`:""}
+    <p class="muted" style="text-align:center">Tipp: Mit dem Apple Pencil einfach ins Schreibfeld schreiben, das iPad wandelt die Schrift um.<br>
+    <button style="background:none;color:var(--muted);text-decoration:underline;font-size:15px" onclick="resetStats()">Fortschritt zurücksetzen</button></p>`;
+}
+function allWords(){ return [...LISTS.flatMap(l=>l.words), ...(store.custom||[])]; }
+function resetStats(){ if(confirm("Wirklich den ganzen Fortschritt löschen?")){ store.stats={}; save(); showHome(); } }
+
+/* ============================================================
+   ÜBUNG
+   ============================================================ */
+let S = null;
+/* Reihenfolge: alle Wörter gemischt. Problemwörter (Fehler, noch nicht sicher)
+   kommen zusätzlich ein zweites Mal in der zweiten Hälfte dran.
+   Wird ein Wort in der Runde falsch beantwortet, kommt es 3 Wörter später nochmal
+   (höchstens 2x zusätzlich pro Runde). */
+function start(){
+  const all = shuffle([...allWords()]);
+  const weak = all.filter(w=>{const s=stat(w.w);return s.wrong>0 && s.box<2;});
+  const queue = [...all];
+  shuffle([...weak]).forEach(w=>{
+    const min = Math.floor(queue.length/2);
+    queue.splice(min + Math.floor(Math.random()*(queue.length-min+1)), 0, w);
+  });
+  S = {queue, idx:0, results:[], extra:{}};
+  $("#homeBtn").style.display="block";
+  nextWord();
+}
+function nextWord(){
+  if(S.idx>=S.queue.length) return showSummary();
+  S.it = S.queue[S.idx];
+  S.r = {word:S.it.w, cas:null, type:null, reason:null, spell:null, stol:undefined};
+  S.chosenType=null; S.ticks=new Set();
+  stepCase();
+  setTimeout(()=>sayItem(S.it),250);
+}
+function head(step){
+  const names=["Groß / klein","Begründung","Schreiben"];
+  const pct = Math.round(S.idx/S.queue.length*100);
+  const it=S.it;
+  const shown = store.copy ? `<div class="shown">${esc(it.w)}</div>` : "";
+  const gap = esc(it.z).replace("___",`<span class="gap">&nbsp;</span>`);
+  return `
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <p class="muted">Wort ${S.idx+1} von ${S.queue.length}</p>
+    <div class="steps">${names.map((n,i)=>`<span class="${i<step?"done":i===step?"act":""}">${n}</span>`).join("")}</div>
+    <div class="speak">
+      <button class="speakbtn" onclick="sayItem(S.it)" aria-label="Vorlesen">🔊</button>
+      <div><div class="sentence">${gap}</div>${shown}</div>
+    </div>`;
+}
+function phraseHint(){
+  const it=S.it;
+  return it.f ? ` <small class="muted">(gemeint ist „${store.copy?esc(it.f):"das letzte Wort"}“)</small>` : "";
+}
+
+/* --- Schritt 1: Groß/klein + Wortart in einem --- */
+const CASE_OPTS = [
+  {k:"N", big:true,  label:"Groß", why:"weil es ein Nomen ist", sub:"Namenwort"},
+  {k:"V", big:false, label:"klein", why:"weil es ein Verb ist", sub:"Tunwort"},
+  {k:"A", big:false, label:"klein", why:"weil es ein Adjektiv ist", sub:"Wiewort"},
+  {k:"X", big:false, label:"klein", why:"weil es ein anderes Wort ist", sub:"wo? wann? wie oft?"}
+];
+function stepCase(){
+  $("#app").innerHTML = `<div class="card">${head(0)}
+    <div class="q">Groß oder klein? Und warum?${phraseHint()}</div>
+    <div class="choice" id="c">
+      ${CASE_OPTS.map(o=>`<button class="opt" data-v="${o.k}" onclick="answerCase('${o.k}')">
+        <span style="font-size:30px">${o.label}</span><br>${o.why}<small>${o.sub}</small></button>`).join("")}
+    </div><div id="fb"></div></div>`;
+}
+function answerCase(k){
+  if(S.chosenType) return;
+  S.chosenType=k;
+  const it=S.it, right=it.t;
+  S.r.type = k===right;
+  S.r.cas = (k==="N")===isBig(it);
+  document.querySelectorAll("#c .opt").forEach(b=>{
+    if(b.dataset.v===right) b.classList.add("right");
+    else if(b.dataset.v===k) b.classList.add("wrong");
+  });
+  const o = CASE_OPTS.find(x=>x.k===right);
+  const sol = `<b>${o.label}</b>, ${o.why}`;
+  let msg;
+  if(S.r.type) msg=`<div class="fb ok">Richtig! ${sol}.</div>`;
+  else if(S.r.cas) msg=`<div class="fb no">${o.label} stimmt, aber die Wortart nicht: ${o.why}.</div>`;
+  else msg=`<div class="fb no">Nicht ganz: ${sol}.</div>`;
+  $("#fb").innerHTML = msg + `<div class="footer-actions"><span></span><button class="btn" onclick="stepReason()">Weiter: Woran erkennst du das? ▶</button></div>`;
+}
+
+/* --- Schritt 3: Begründung --- */
+function stepReason(){
+  const t=S.it.t;
+  const q = {N:"Woran erkennst du, dass es ein Nomen ist?",V:"Woran erkennst du, dass es ein Verb ist?",
+             A:"Woran erkennst du, dass es ein Adjektiv ist?",X:"Woran erkennst du das?"}[t];
+  $("#app").innerHTML = `<div class="card">${head(1)}
+    <div class="q">${q}</div>
+    <p class="muted">Kreuze alles an, was passt.</p>
+    <div id="c">${REASONS[t].map(r=>`
+      <button class="opt check" data-k="${r.k}" onclick="tick('${r.k}',this)">
+        <span class="box"></span><span><span class="lbl">${esc(r.t)}</span><small>${esc(r.ex)}</small></span>
+      </button>`).join("")}</div>
+    <div id="fb"><div class="footer-actions"><span></span><button class="btn" id="chk" onclick="answerReason()" disabled>Prüfen ✓</button></div></div></div>`;
+}
+function tick(k,el){
+  if(S.r.reason!==null) return;
+  if(S.ticks.has(k)){S.ticks.delete(k);el.classList.remove("sel");el.querySelector(".box").textContent="";}
+  else{S.ticks.add(k);el.classList.add("sel");el.querySelector(".box").textContent="✕";}
+  $("#chk").disabled = S.ticks.size===0;
+}
+function answerReason(){
+  const it=S.it, valid=new Set(it.r), ok=new Set(it.ok||[]);
+  const wrong=[...S.ticks].filter(k=>!valid.has(k)&&!ok.has(k));
+  const missed=it.r.filter(k=>!S.ticks.has(k));
+  S.r.reason = wrong.length===0;
+  document.querySelectorAll("#c .opt").forEach(b=>{
+    const k=b.dataset.k;
+    if(S.ticks.has(k)) b.classList.add(valid.has(k)||ok.has(k)?"right":"wrong");
+    else if(valid.has(k)) b.classList.add("missed");
+  });
+  let msg;
+  if(S.r.reason && missed.length===0) msg=`<div class="fb ok">Super, alles richtig angekreuzt!</div>`;
+  else if(S.r.reason) msg=`<div class="fb ok">Richtig! Die gestrichelte Antwort passt auch noch.</div>`;
+  else msg=`<div class="fb no">Rot passt hier nicht. Die grünen Antworten stimmen.</div>`;
+  $("#fb").innerHTML = msg + `<div class="footer-actions"><span></span><button class="btn" onclick="stepWrite()">Weiter: Schreiben ✏️</button></div>`;
+}
+
+/* --- Schritt 4: Schreiben --- */
+function stepWrite(){
+  $("#app").innerHTML = `<div class="card">${head(2)}
+    <div class="q">Schreib das Lernwort${S.it.f?" (alle Wörter aus der Lücke)":""}:</div>
+    <input class="write" id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+      placeholder="hier mit dem Stift schreiben" onkeydown="if(event.key==='Enter')checkWrite()">
+    <div class="footer-actions">
+      <button class="btn sec" onclick="$('#inp').value='';$('#inp').focus()">Löschen</button>
+      <button class="btn" onclick="checkWrite()">Fertig ✓</button>
+    </div><div id="fb"></div></div>`;
+}
+function stolperIdx(word, parts){
+  const set=new Set();
+  (parts||[]).forEach(p=>{ const i=word.indexOf(p); if(i>=0) for(let k=i;k<i+p.length;k++) set.add(k); });
+  return set;
+}
+function tickStol(i,el){
+  if(S.r.stol!==undefined) return;
+  if(S.stol.has(i)){S.stol.delete(i);el.classList.remove("on");} else {S.stol.add(i);el.classList.add("on");}
+}
+/* großzügig: richtig, wenn mindestens eine echte Stolperstelle getroffen ist */
+function checkStol(dunno){
+  if(S.r.stol!==undefined) return;
+  const it=S.it, real=stolperIdx(it.w,it.s);
+  const hit=[...S.stol].some(i=>real.has(i));
+  S.r.stol = !dunno && hit;
+  const last=S.results[S.results.length-1]; if(last) last.stol=S.r.stol;
+  document.querySelectorAll("#stl button[data-i]").forEach(b=>{
+    const i=+b.dataset.i;
+    b.classList.remove("on");
+    if(real.has(i)) b.classList.add("on");
+    if(S.stol.has(i) && !real.has(i)) b.style.borderColor="var(--muted)";
+    if(S.stol.has(i) && real.has(i)) b.style.borderColor="var(--green)";
+  });
+  const tip=`Stolperstellen: ${(it.s||[]).map(p=>`<mark>${esc(p)}</mark>`).join(" ")}`;
+  $("#stfb").innerHTML = (S.r.stol
+      ? `<div class="fb ok">Gut aufgepasst! ${tip}</div>`
+      : `<div class="fb info">${dunno?"Kein Problem.":"Hier lohnt es sich besonders aufzupassen:"} ${tip}</div>`)
+    + `<div class="footer-actions"><span></span><button class="btn green" onclick="S.idx++;nextWord()">Nächstes Wort ▶</button></div>`;
+}
+function checkWrite(){
+  const val=norm($("#inp").value);
+  if(!val) return;
+  const it=S.it, right = val===it.w;
+  S.r.spell=right;
+  const st=stat(it.w);
+  const allRight = S.r.cas && S.r.type && S.r.reason && right;
+  if(allRight){st.right++;st.box=Math.min(st.box+1,3);} else {st.wrong++;st.box=0;}
+  save();
+  if(!allRight && (S.extra[it.w]||0)<2){
+    S.extra[it.w]=(S.extra[it.w]||0)+1;
+    S.queue.splice(Math.min(S.idx+4, S.queue.length), 0, it);
+  }
+  S.results.push(S.r);
+  $("#inp").disabled=true;
+  const tip = `Achte auf: ${(it.s||[]).map(p=>`<mark>${esc(p)}</mark>`).join(" ")}`;
+  if(right){
+    S.stol=new Set();
+    $("#fb").innerHTML = `<div class="fb ok">🎉 Richtig geschrieben!</div>
+      <div class="q">Wo musst du bei diesem Wort aufpassen? Tippe deine Stolperstellen an.</div>
+      <div class="letters" id="stl">${[...it.w].map((ch,i)=>ch===" "?`<button class="sp" disabled></button>`
+        :`<button data-i="${i}" onclick="tickStol(${i},this)">${esc(ch)}</button>`).join("")}</div>
+      <div id="stfb"><div class="footer-actions"><button class="btn sec" onclick="checkStol(true)">Weiß ich nicht</button>
+        <button class="btn" onclick="checkStol()">Prüfen ✓</button></div></div>`;
+  }else{
+    $("#fb").innerHTML = `<div class="fb no">So schreibt man es richtig:<br>
+        <span class="attempt">${esc(val)}</span><br><span class="word">${highlight(it.w,it.s)}</span><br><span>${tip}</span></div>
+      <div class="q">Berichtigung: Schreib es noch einmal richtig.</div>
+      <input class="write" id="inp2" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
+        placeholder="Berichtigung" onkeydown="if(event.key==='Enter')checkFix()">
+      <div id="fb2"></div>
+      <div class="footer-actions"><button class="btn sec" onclick="S.idx++;nextWord()">Überspringen</button>
+        <button class="btn" onclick="checkFix()">Prüfen ✓</button></div>`;
+  }
+}
+function checkFix(){
+  const v=norm($("#inp2").value);
+  if(v===S.it.w){
+    $("#fb2").innerHTML=`<div class="fb ok">Jetzt stimmt es! 👍</div>`;
+    setTimeout(()=>{S.idx++;nextWord();},900);
+  }else{
+    $("#fb2").innerHTML=`<div class="fb no">Noch nicht ganz. Schau genau auf die gelben Stellen.</div>`;
+  }
+}
+
+/* --- Ergebnis --- */
+function showSummary(){
+  const n=S.results.length||1;
+  const c=k=>S.results.filter(r=>r[k]).length;
+  const perfect=S.results.filter(r=>r.cas&&r.type&&r.reason&&r.spell).length;
+  const ratio=perfect/n, stars = ratio>=.9?3:ratio>=.6?2:ratio>=.3?1:0;
+  const ic=b=>b?`<span class="pill ok">✓</span>`:`<span class="pill no">✗</span>`;
+  $("#app").innerHTML = `<div class="card" style="text-align:center">
+      <h2>Geschafft! 🎉</h2>
+      <div class="stars">${"⭐".repeat(stars)}${"☆".repeat(3-stars)}</div>
+      <p>${perfect} von ${S.results.length} Wörtern komplett richtig</p>
+    </div>
+    <div class="card">
+      <table><tr><th>Wort</th><th>Groß/klein</th><th>Wortart</th><th>Begründung</th><th>Schreiben</th><th>Stolper&shy;stelle</th></tr>
+      ${S.results.map(r=>`<tr><td><b>${esc(r.word)}</b></td><td>${ic(r.cas)}</td><td>${ic(r.type)}</td><td>${ic(r.reason)}</td><td>${ic(r.spell)}</td><td>${r.stol===undefined?"–":ic(r.stol)}</td></tr>`).join("")}
+      <tr><th>Gesamt</th><th>${c("cas")}/${n}</th><th>${c("type")}/${n}</th><th>${c("reason")}/${n}</th><th>${c("spell")}/${n}</th><th>${c("stol")}</th></tr></table>
+      <div class="footer-actions">
+        <button class="btn sec" onclick="showHome()">Zur Übersicht</button>
+        <button class="btn" onclick="start()">Nochmal üben</button>
+      </div>
+    </div>`;
+}
+
+/* ============================================================
+   EIGENE WÖRTER HINZUFÜGEN (Foto oder Stift)
+   ============================================================ */
+let A = null; // Hinzufügen-Zustand
+const INP = 'type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"';
+function showAdd(){
+  $("#homeBtn").style.display="block";
+  A = {queue:[], i:0};
+  $("#app").innerHTML = `<div class="card">
+    <h2>➕ Neue Lernwörter</h2>
+    <p class="muted">Mach ein Foto vom Lernwörter-Zettel oder schreib ein Wort mit dem Stift.</p>
+    <div class="row">
+      <label class="btn filebtn">📷 Foto
+        <input type="file" accept="image/*" onchange="readPhoto(this.files[0])"></label>
+    </div>
+    <div id="ocr"></div>
+    <div class="q">✏️ Oder schreib ein Wort:</div>
+    <input class="write" id="newW" ${INP} placeholder="neues Wort" onkeydown="if(event.key==='Enter')addTyped()">
+    <div class="footer-actions"><button class="btn sec" onclick="showHome()">Zurück</button>
+      <button class="btn" onclick="addTyped()">Weiter ▶</button></div></div>`;
+}
+function addTyped(){
+  const v=norm($("#newW").value);
+  if(!v) return;
+  A.queue=[v]; A.i=0; classify();
+}
+function loadTesseract(){
+  return new Promise((res,rej)=>{
+    if(window.Tesseract) return res();
+    const s=document.createElement("script");
+    s.src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload=res; s.onerror=()=>rej(new Error("Texterkennung konnte nicht geladen werden (Internet?)"));
+    document.head.appendChild(s);
+  });
+}
+/* Foto anzeigen, Kasten mit dem Finger/Stift aufziehen, dann nur diesen Teil lesen */
+function readPhoto(file){
+  if(!file) return;
+  const img=new Image();
+  img.onload=()=>{
+    const box=$("#ocr");
+    box.innerHTML=`<div class="fb info">Zieh mit dem Finger einen Rahmen <b>nur um den gedruckten Kasten</b> mit den Lernwörtern.</div>
+      <canvas id="cv" style="width:100%;touch-action:none;border-radius:12px;border:2px solid #d7deea"></canvas>
+      <div class="footer-actions"><span></span><button class="btn" id="ocrgo" onclick="runOcr()">Wörter lesen ▶</button></div>`;
+    const cv=$("#cv"), scale=Math.min(1, 1400/img.width);
+    cv.width=img.width*scale; cv.height=img.height*scale;
+    A.img=img; A.scale=scale; A.rect=null;
+    const draw=()=>{
+      const g=cv.getContext("2d");
+      g.drawImage(img,0,0,cv.width,cv.height);
+      if(A.rect){ const r=A.rect;
+        g.fillStyle="rgba(0,0,0,.45)";
+        g.fillRect(0,0,cv.width,r.y); g.fillRect(0,r.y+r.h,cv.width,cv.height-r.y-r.h);
+        g.fillRect(0,r.y,r.x,r.h); g.fillRect(r.x+r.w,r.y,cv.width-r.x-r.w,r.h);
+        g.strokeStyle="#f39c32"; g.lineWidth=6; g.strokeRect(r.x,r.y,r.w,r.h); }
+    };
+    const pos=e=>{ const b=cv.getBoundingClientRect(); return {x:(e.clientX-b.left)*cv.width/b.width, y:(e.clientY-b.top)*cv.height/b.height}; };
+    let p0=null;
+    cv.onpointerdown=e=>{ p0=pos(e); cv.setPointerCapture(e.pointerId); };
+    cv.onpointermove=e=>{ if(!p0) return; const p=pos(e);
+      A.rect={x:Math.min(p0.x,p.x),y:Math.min(p0.y,p.y),w:Math.abs(p.x-p0.x),h:Math.abs(p.y-p0.y)}; draw(); };
+    cv.onpointerup=()=>{ p0=null; if(A.rect && (A.rect.w<20||A.rect.h<20)) A.rect=null; draw(); };
+    draw();
+  };
+  img.src=URL.createObjectURL(file);
+}
+async function runOcr(){
+  const box=$("#ocr");
+  // Ausschnitt (oder ganzes Bild) vergrößert und in Graustufen vorbereiten
+  const r = A.rect ? {x:A.rect.x/A.scale,y:A.rect.y/A.scale,w:A.rect.w/A.scale,h:A.rect.h/A.scale}
+                   : {x:0,y:0,w:A.img.width,h:A.img.height};
+  const up = Math.max(1, Math.min(3, 1600/r.w));
+  const c=document.createElement("canvas"); c.width=r.w*up; c.height=r.h*up;
+  const g=c.getContext("2d"); g.filter="grayscale(1) contrast(1.4)";
+  g.drawImage(A.img,r.x,r.y,r.w,r.h,0,0,c.width,c.height);
+  const file=c;
+  box.innerHTML=`<div class="fb info" id="ocrst">📷 Foto wird gelesen … bitte kurz warten</div>`;
+  try{
+    await loadTesseract();
+    const worker = await Tesseract.createWorker("deu",1,{logger:m=>{
+      if(m.status==="recognizing text" && $("#ocrst")) $("#ocrst").textContent=`📷 Lese Text … ${Math.round(m.progress*100)} %`;
+    }});
+    const {data:{text}} = await worker.recognize(file);
+    await worker.terminate();
+    const known=new Set(allWords().map(w=>w.w));
+    const seen=new Set(), cands=[];
+    text.split(/\n/).filter(l=>!/lernw/i.test(l))
+      .flatMap(l=>l.split(/\s[–—\-]\s|[–—,;|]/))
+      .map(t=>t.replace(/[^A-Za-zÄÖÜäöüß\s]/g," ").replace(/\s+/g," ").trim())
+      .filter(t=>t.replace(/\s/g,"").length>=3 && t.split(" ").length<=3)
+      .forEach(t=>{ if(!seen.has(t)){seen.add(t);cands.push(t);} });
+    if(!cands.length){ box.innerHTML=`<div class="fb no">Ehrlich gesagt konnte ich auf dem Foto keine Wörter erkennen. Versuch ein schärferes Foto, nur vom Kasten mit den Lernwörtern.</div>`; return; }
+    box.innerHTML=`<div class="fb info">Diese Wörter habe ich gefunden. Hak an, welche dazukommen sollen, und verbessere Fehler im Feld.</div>
+      <div id="cands">${cands.map((c,i)=>`<div class="cand">
+        <input type="checkbox" id="cb${i}" ${known.has(c)?"":"checked"}>
+        <input ${INP} id="ct${i}" value="${esc(c)}">
+        ${known.has(c)?'<small class="muted">gibt es schon</small>':""}</div>`).join("")}</div>
+      <div class="footer-actions"><span></span><button class="btn" onclick="takeCands(${cands.length})">Ausgewählte übernehmen ▶</button></div>`;
+  }catch(e){
+    box.innerHTML=`<div class="fb no">Ehrlich gesagt hat das Lesen nicht geklappt: ${esc(e.message||String(e))}. Du kannst die Wörter auch mit dem Stift schreiben.</div>`;
+  }
+}
+function takeCands(n){
+  A.queue=[];
+  for(let i=0;i<n;i++) if($("#cb"+i).checked){ const v=norm($("#ct"+i).value); if(v) A.queue.push(v); }
+  A.i=0;
+  if(A.queue.length) classify();
+}
+function classify(){
+  if(A.i>=A.queue.length){ showHome(); return; }
+  const w=A.queue[A.i];
+  A.cur={w, t:null, ticks:new Set(), marks:new Set()};
+  const letters=[...w].map((ch,i)=>ch===" "?`<button class="sp" disabled></button>`
+    :`<button data-i="${i}" onclick="markLetter(${i},this)">${esc(ch)}</button>`).join("");
+  $("#app").innerHTML=`<div class="card">
+    <p class="muted">Neues Wort ${A.i+1} von ${A.queue.length}</p>
+    <div class="q">Stimmt das Wort so?</div>
+    <input class="write" id="cw" ${INP} value="${esc(w)}" onchange="A.cur.w=norm(this.value);classify2()">
+    <div id="rest"></div></div>`;
+  classify2(letters);
+}
+function classify2(){
+  const c=A.cur, w=c.w;
+  c.marks=new Set();
+  const letters=[...w].map((ch,i)=>ch===" "?`<button class="sp" disabled></button>`
+    :`<button data-i="${i}" onclick="markLetter(${i},this)">${esc(ch)}</button>`).join("");
+  $("#rest").innerHTML=`
+    <div class="q">Groß oder klein? Und warum?${w.includes(" ")?` <small class="muted">(gemeint ist „${esc(w.split(" ").pop())}“)</small>`:""}</div>
+    <div class="choice" id="ct">${CASE_OPTS.map(o=>`<button class="opt" data-v="${o.k}" onclick="pickType('${o.k}')">
+      <span style="font-size:30px">${o.label}</span><br>${o.why}</button>`).join("")}</div>
+    <div id="ctfb"></div>
+    <div id="creasons"></div>
+    <div class="q">Tippe deine Stolperstellen an:</div>
+    <div class="letters">${letters}</div>
+    <div class="q">Beispielsatz <small class="muted">(freiwillig, mit dem Wort drin)</small></div>
+    <input class="small" id="cs" ${INP} placeholder="z. B. Ich springe in die Pfütze.">
+    <div id="cfb"></div>
+    <div class="footer-actions"><button class="btn sec" onclick="A.i++;classify()">Überspringen</button>
+      <button class="btn green" onclick="saveOwn()">Speichern ✓</button></div>`;
+}
+function markLetter(i,el){
+  const m=A.cur.marks;
+  if(m.has(i)){m.delete(i);el.classList.remove("on");} else {m.add(i);el.classList.add("on");}
+}
+function pickType(k){
+  const c=A.cur; c.t=k; c.ticks=new Set();
+  document.querySelectorAll("#ct .opt").forEach(b=>b.classList.toggle("right",b.dataset.v===k));
+  const focus=c.w.split(" ").pop(), first=focus[0];
+  const bigWritten = first===first.toUpperCase() && first!==first.toLowerCase();
+  $("#ctfb").innerHTML = (k==="N")!==bigWritten
+    ? `<div class="fb no">Achtung: Du hast „${esc(focus)}“ ${bigWritten?"groß":"klein"} geschrieben. Passt das? Sonst verbessere das Wort oben.</div>` : "";
+  $("#creasons").innerHTML=`<div class="q">Woran erkennst du das?</div>
+    ${REASONS[k].map(r=>`<button class="opt check" data-k="${r.k}" onclick="tickOwn('${r.k}',this)">
+      <span class="box"></span><span><span class="lbl">${esc(r.t)}</span><small>${esc(r.ex)}</small></span></button>`).join("")}`;
+}
+function tickOwn(k,el){
+  const t=A.cur.ticks;
+  if(t.has(k)){t.delete(k);el.classList.remove("sel");el.querySelector(".box").textContent="";}
+  else{t.add(k);el.classList.add("sel");el.querySelector(".box").textContent="✕";}
+}
+function saveOwn(){
+  const c=A.cur; c.w=norm($("#cw").value);
+  const err = !c.w ? "Das Wort fehlt." : !c.t ? "Wähle groß oder klein und die Wortart." : !c.ticks.size ? "Kreuze mindestens eine Begründung an." :
+    allWords().some(x=>x.w===c.w) ? "Dieses Wort gibt es schon." : "";
+  if(err){ $("#cfb").innerHTML=`<div class="fb no">${err}</div>`; return; }
+  // Stolperstellen: zusammenhängende markierte Buchstaben
+  const s=[]; let cur="";
+  [...c.w].forEach((ch,i)=>{ if(c.marks.has(i)) cur+=ch; else if(cur){s.push(cur);cur="";} });
+  if(cur) s.push(cur);
+  const sent=norm($("#cs").value);
+  const item={w:c.w, t:c.t, r:[...c.ticks], ok:REASONS[c.t].map(r=>r.k).filter(k=>!c.ticks.has(k)),
+    s, z: sent && sent.includes(c.w) ? sent.replace(c.w,"___") : "___", own:true};
+  if(c.w.includes(" ")) item.f=c.w.split(" ").pop();
+  store.custom=[...(store.custom||[]), item]; save();
+  A.i++; classify();
+}
+function delOwn(i){
+  const w=store.custom[i];
+  if(confirm(`„${w.w}“ löschen?`)){ store.custom.splice(i,1); delete store.stats[w.w]; save(); showHome(); }
+}
+
+showHome();
+</script>
+</body>
+</html>
