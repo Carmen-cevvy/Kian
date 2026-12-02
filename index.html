@@ -98,6 +98,11 @@
   .filebtn{position:relative;overflow:hidden}
   .filebtn input{position:absolute;inset:0;opacity:0;font-size:100px}
   input.small{font-size:22px;padding:12px 14px;border:2px solid #d7deea;border-radius:12px;width:100%;font-family:inherit}
+  .pad{width:100%;display:block;background:#fbfcff;border:3px solid #c5cedd;border-radius:18px;touch-action:none;-webkit-user-select:none;user-select:none}
+  .padimg{width:100%;border:3px solid #c5cedd;border-radius:18px;background:#fbfcff}
+  .seg{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
+  .seg button{flex:1;min-width:200px;padding:14px;border-radius:14px;border:3px solid #d7deea;background:#fff;font-size:18px;font-weight:600;color:var(--ink)}
+  .seg button.on{border-color:var(--blue);background:var(--blue-l)}
   @media (max-width:600px){.choice.three{grid-template-columns:1fr}.opt.big{font-size:28px}}
 </style>
 </head>
@@ -275,6 +280,11 @@ function showHome(){
       <div class="progress"><i style="width:${Math.round(learned/all.length*100)}%"></i></div>
       <p>${learned} von ${all.length} Wörtern sicher${weak.length?` · <b>${weak.length}</b> Wörter brauchen noch Übung und kommen öfter dran`:""}</p>
       ${weak.length?`<p class="muted">Üben: ${weak.map(w=>esc(w.w)).join(" · ")}</p>`:""}
+      <div class="q" style="font-size:19px;margin:14px 0 4px">Wie schreibst du?</div>
+      <div class="seg">
+        <button class="${store.mode!=="type"?"on":""}" onclick="store.mode='draw';save();showHome()">✍️ Schreibblatt<br><small>mit dem Stift, dann selbst vergleichen</small></button>
+        <button class="${store.mode==="type"?"on":""}" onclick="store.mode='type';save();showHome()">⌨️ Textfeld<br><small>Tastatur oder „Kritzeln“, App prüft</small></button>
+      </div>
       <label class="toggle"><input type="checkbox" ${store.copy?"checked":""} onchange="store.copy=this.checked;save()">
         Abschreib-Modus (Wort wird angezeigt, sonst Diktat)</label>
       <div class="row" style="margin-top:16px">
@@ -285,7 +295,7 @@ function showHome(){
     ${(store.custom||[]).length?`<div class="card"><h2>Eigene Wörter</h2><div class="row">
       ${store.custom.map((w,i)=>`<span class="ownw">${esc(w.w)} <small>${TYPES[w.t].name}</small>
         <button onclick="delOwn(${i})" aria-label="löschen">✕</button></span>`).join("")}</div></div>`:""}
-    <p class="muted" style="text-align:center">Tipp: Mit dem Apple Pencil einfach ins Schreibfeld schreiben, das iPad wandelt die Schrift um.<br>
+    <p class="muted" style="text-align:center">
     <button style="background:none;color:var(--muted);text-decoration:underline;font-size:15px" onclick="resetStats()">Fortschritt zurücksetzen</button></p>`;
 }
 function allWords(){ return [...LISTS.flatMap(l=>l.words), ...(store.custom||[])]; }
@@ -412,6 +422,7 @@ function answerReason(){
 
 /* --- Schritt 4: Schreiben --- */
 function stepWrite(){
+  if(store.mode!=="type") return stepDraw();
   $("#app").innerHTML = `<div class="card">${head(2)}
     <div class="q">Schreib das Lernwort${S.it.f?" (alle Wörter aus der Lücke)":""}:</div>
     <input class="write" id="inp" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"
@@ -450,10 +461,8 @@ function checkStol(dunno){
       : `<div class="fb info">${dunno?"Kein Problem.":"Hier lohnt es sich besonders aufzupassen:"} ${tip}</div>`)
     + `<div class="footer-actions"><span></span><button class="btn green" onclick="S.idx++;nextWord()">Nächstes Wort ▶</button></div>`;
 }
-function checkWrite(){
-  const val=norm($("#inp").value);
-  if(!val) return;
-  const it=S.it, right = val===it.w;
+function recordSpell(right){
+  const it=S.it;
   S.r.spell=right;
   const st=stat(it.w);
   const allRight = S.r.cas && S.r.type && S.r.reason && right;
@@ -464,16 +473,24 @@ function checkWrite(){
     S.queue.splice(Math.min(S.idx+4, S.queue.length), 0, it);
   }
   S.results.push(S.r);
+}
+function stolQuestion(){
+  const it=S.it; S.stol=new Set();
+  return `<div class="q">Wo musst du bei diesem Wort aufpassen? Tippe deine Stolperstellen an.</div>
+    <div class="letters" id="stl">${[...it.w].map((ch,i)=>ch===" "?`<button class="sp" disabled></button>`
+      :`<button data-i="${i}" onclick="tickStol(${i},this)">${esc(ch)}</button>`).join("")}</div>
+    <div id="stfb"><div class="footer-actions"><button class="btn sec" onclick="checkStol(true)">Weiß ich nicht</button>
+      <button class="btn" onclick="checkStol()">Prüfen ✓</button></div></div>`;
+}
+function checkWrite(){
+  const val=norm($("#inp").value);
+  if(!val) return;
+  const it=S.it, right = val===it.w;
+  recordSpell(right);
   $("#inp").disabled=true;
   const tip = `Achte auf: ${(it.s||[]).map(p=>`<mark>${esc(p)}</mark>`).join(" ")}`;
   if(right){
-    S.stol=new Set();
-    $("#fb").innerHTML = `<div class="fb ok">🎉 Richtig geschrieben!</div>
-      <div class="q">Wo musst du bei diesem Wort aufpassen? Tippe deine Stolperstellen an.</div>
-      <div class="letters" id="stl">${[...it.w].map((ch,i)=>ch===" "?`<button class="sp" disabled></button>`
-        :`<button data-i="${i}" onclick="tickStol(${i},this)">${esc(ch)}</button>`).join("")}</div>
-      <div id="stfb"><div class="footer-actions"><button class="btn sec" onclick="checkStol(true)">Weiß ich nicht</button>
-        <button class="btn" onclick="checkStol()">Prüfen ✓</button></div></div>`;
+    $("#fb").innerHTML = `<div class="fb ok">🎉 Richtig geschrieben!</div>` + stolQuestion();
   }else{
     $("#fb").innerHTML = `<div class="fb no">So schreibt man es richtig:<br>
         <span class="attempt">${esc(val)}</span><br><span class="word">${highlight(it.w,it.s)}</span><br><span>${tip}</span></div>
@@ -483,6 +500,84 @@ function checkWrite(){
       <div id="fb2"></div>
       <div class="footer-actions"><button class="btn sec" onclick="S.idx++;nextWord()">Überspringen</button>
         <button class="btn" onclick="checkFix()">Prüfen ✓</button></div>`;
+  }
+}
+
+/* ============================================================
+   SCHREIBBLATT: direkt mit dem Apple Pencil schreiben, dann selbst vergleichen
+   ============================================================ */
+function makePad(el){
+  const cv=document.createElement("canvas");
+  cv.className="pad"; el.appendChild(cv);
+  const dpr=window.devicePixelRatio||1;
+  const W=el.clientWidth, H=220;
+  cv.width=W*dpr; cv.height=H*dpr; cv.style.height=H+"px";
+  const g=cv.getContext("2d"); g.scale(dpr,dpr);
+  const pad={strokes:[], cur:null, penSeen:false, empty:()=>pad.strokes.length===0};
+  const lines=()=>{
+    g.clearRect(0,0,W,H);
+    g.strokeStyle="#c9d3e6"; g.lineWidth=1.5;
+    [60,110,160].forEach(y=>{g.beginPath();g.moveTo(10,y);g.lineTo(W-10,y);g.stroke();});
+    g.strokeStyle="#7f8fb0"; g.lineWidth=2.5; g.beginPath(); g.moveTo(10,160); g.lineTo(W-10,160); g.stroke(); // Grundlinie
+  };
+  const redraw=()=>{
+    lines();
+    g.strokeStyle="#1d3fa0"; g.lineCap="round"; g.lineJoin="round";
+    pad.strokes.forEach(s=>{ g.beginPath(); s.forEach((p,i)=>{ g.lineWidth=2+p.f*3; i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y); }); g.stroke(); });
+  };
+  const pt=e=>{const b=cv.getBoundingClientRect(); return {x:e.clientX-b.left, y:e.clientY-b.top, f:e.pressure||0.5};};
+  const ok=e=>{ if(e.pointerType==="pen") pad.penSeen=true; return !(pad.penSeen && e.pointerType==="touch"); }; // Handballen ignorieren
+  cv.addEventListener("pointerdown",e=>{ if(!ok(e)) return; e.preventDefault(); cv.setPointerCapture(e.pointerId); pad.cur=[pt(e)]; pad.strokes.push(pad.cur); redraw(); });
+  cv.addEventListener("pointermove",e=>{ if(!pad.cur||!ok(e)) return; e.preventDefault();
+    (e.getCoalescedEvents?e.getCoalescedEvents():[e]).forEach(ev=>pad.cur.push(pt(ev))); redraw(); });
+  const end=()=>{ pad.cur=null; };
+  cv.addEventListener("pointerup",end); cv.addEventListener("pointercancel",end);
+  cv.addEventListener("touchstart",e=>e.preventDefault(),{passive:false}); // kein Scrollen/Zoomen beim Schreiben
+  pad.clear=()=>{pad.strokes=[];redraw();};
+  pad.undo=()=>{pad.strokes.pop();redraw();};
+  pad.image=()=>cv.toDataURL("image/png");
+  redraw();
+  return pad;
+}
+function padButtons(name){
+  return `<button class="btn sec" onclick="${name}.undo()">↶ Zurück</button>
+          <button class="btn sec" onclick="${name}.clear()">Löschen</button>`;
+}
+let PAD=null, PAD2=null;
+function stepDraw(){
+  $("#app").innerHTML = `<div class="card">${head(2)}
+    <div class="q">Schreib das Lernwort mit dem Stift${S.it.f?" (alle Wörter aus der Lücke)":""}:</div>
+    <div id="padbox"></div>
+    <div class="footer-actions"><div class="row">${padButtons("PAD")}</div>
+      <button class="btn" onclick="doneDraw()">Fertig ✓</button></div>
+    <div id="fb"></div></div>`;
+  PAD=makePad($("#padbox"));
+}
+function doneDraw(){
+  if(PAD.empty()) return;
+  const it=S.it;
+  $("#app").querySelector(".footer-actions").remove();
+  $("#padbox").innerHTML=`<img class="padimg" src="${PAD.image()}" alt="deine Schrift">`;
+  $("#fb").innerHTML=`<div class="fb info">So schreibt man es:<br><span class="word">${esc(it.w)}</span></div>
+    <div class="q">Vergleiche Buchstabe für Buchstabe. Hast du es genauso geschrieben?<br><small class="muted">Auch groß und klein!</small></div>
+    <div class="choice" id="self">
+      <button class="opt right" onclick="selfCheck(true)">✓ Genau gleich</button>
+      <button class="opt wrong" onclick="selfCheck(false)">✗ Da ist ein Fehler</button></div>`;
+}
+function selfCheck(right){
+  const it=S.it;
+  recordSpell(right);
+  const tip = `Achte auf: ${(it.s||[]).map(p=>`<mark>${esc(p)}</mark>`).join(" ")}`;
+  if(right){
+    $("#fb").innerHTML = `<div class="fb ok">🎉 Super!</div>` + stolQuestion();
+  }else{
+    $("#fb").innerHTML = `<div class="fb no">Gut, dass du es gemerkt hast. So ist es richtig:<br>
+        <span class="word">${highlight(it.w,it.s)}</span><br><span>${tip}</span></div>
+      <div class="q">Berichtigung: Schreib es noch einmal richtig.</div>
+      <div id="padbox2"></div>
+      <div class="footer-actions"><div class="row">${padButtons("PAD2")}</div>
+        <button class="btn" onclick="if(!PAD2.empty()){S.idx++;nextWord();}">Fertig ▶</button></div>`;
+    PAD2=makePad($("#padbox2"));
   }
 }
 function checkFix(){
