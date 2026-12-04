@@ -103,6 +103,18 @@
   .seg{display:flex;gap:10px;flex-wrap:wrap;margin:8px 0}
   .seg button{flex:1;min-width:200px;padding:14px;border-radius:14px;border:3px solid #d7deea;background:#fff;font-size:18px;font-weight:600;color:var(--ink)}
   .seg button.on{border-color:var(--blue);background:var(--blue-l)}
+  .boxes{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;align-items:end;height:170px;margin-top:10px}
+  .lbox{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+  .lbox .n{font-weight:700;font-size:20px;margin-bottom:4px}
+  .lbox .lbl{font-size:14px;color:var(--muted);margin-top:6px;text-align:center;line-height:1.1}
+  .stack{width:100%;border-radius:8px 8px 4px 4px;min-height:4px;transition:height .4s ease;
+    background:repeating-linear-gradient(to bottom,var(--c) 0 7px,color-mix(in srgb,var(--c) 65%,#fff) 7px 9px)}
+  .dot{display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:6px;vertical-align:middle}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:15px;color:var(--muted);margin:6px 0 4px}
+  h3{margin:22px 0 6px;font-size:20px}
+  h3+table{table-layout:fixed}
+  h3+table th:nth-child(1){width:34%} h3+table th:nth-child(2){width:22%} h3+table th:nth-child(3){width:24%}
+  .linkish{background:none;color:var(--blue);text-decoration:underline;font-size:18px;padding:6px 0}
   @media (max-width:600px){.choice.three{grid-template-columns:1fr}.opt.big{font-size:28px}}
 </style>
 </head>
@@ -219,7 +231,22 @@ const KEY = "lernwoerter-trainer-v1";
 let store = load();
 function load(){ try{ return JSON.parse(localStorage.getItem(KEY)) || {stats:{},sel:["lw6"],copy:false}; }catch(e){ return {stats:{},sel:["lw6"],copy:false}; } }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(store)); }catch(e){} }
-function stat(w){ return store.stats[w] || (store.stats[w]={box:0,right:0,wrong:0}); }
+/* Lernstand pro Wort, b = Kasten 0 neu, 1 übe ich, 2 wird besser, 3 geht gut, 4 kann ich, 5 sitzt */
+function stat(w){
+  const s = store.stats[w] || (store.stats[w]={b:0,right:0,wrong:0});
+  if(s.b===undefined){ s.b = (s.right+s.wrong===0) ? 0 : (s.box>0 ? Math.min(5,s.box+2) : 1); delete s.box; }
+  return s;
+}
+const BOXCOL=["#b9c3d6","#e5533d","#f08c2e","#f2c230","#7cc35a","#1e9e5a"];
+const BOXLBL=["neu","übe ich","wird besser","geht gut","kann ich","sitzt"];
+function isWeak(w){ const b=stat(w.w).b; return b===1||b===2; }
+function boxChart(words){
+  const c=[0,0,0,0,0,0]; words.forEach(w=>c[stat(w.w).b]++);
+  const max=Math.max(...c,1);
+  return `<div class="boxes">${c.map((n,i)=>`<div class="lbox"><span class="n">${n}</span>
+    <div class="stack" style="--c:${BOXCOL[i]};height:${Math.max(4,n/max*110)}px"></div>
+    <span class="lbl">${BOXLBL[i]}</span></div>`).join("")}</div>`;
+}
 
 /* ============================================================
    SPRACHE
@@ -252,7 +279,15 @@ const esc = s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&
 function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; }
 function focusWord(it){ return it.f || it.w; }
 function isBig(it){ return it.t==="N"; }
-function norm(s){ return s.normalize("NFC").replace(/\s+/g," ").trim(); }
+function norm(s){ return s.normalize("NFC").replace(/[\u200B-\u200D\uFEFF]/g,"").replace(/\s+/g," ").trim().replace(/^[^\p{L}]+|[^\p{L}]+$/gu,""); }
+/* Das iPad ("Kritzeln") macht den ersten Buchstaben oft automatisch groß.
+   Groß/klein wurde schon im ersten Schritt abgefragt, deshalb zählt beim
+   ersten Buchstaben hier nur der Buchstabe selbst. */
+function sameWord(a,b){
+  a=norm(a);
+  if(a===b) return true;
+  return a.length===b.length && a.slice(1)===b.slice(1) && a[0].toLowerCase()===b[0].toLowerCase();
+}
 function highlight(word, parts){
   const marks = new Array(word.length).fill(false);
   (parts||[]).forEach(p=>{ const i = word.indexOf(p); if(i>=0) for(let k=i;k<i+p.length;k++) marks[k]=true; });
@@ -272,14 +307,14 @@ function highlight(word, parts){
 function showHome(){
   $("#homeBtn").style.display="none";
   const all = allWords();
-  const learned = all.filter(w=>stat(w.w).box>=2).length;
-  const weak = all.filter(w=>{const s=stat(w.w);return s.wrong>0 && s.box<2;});
+  const weak = all.filter(isWeak);
   $("#app").innerHTML = `
     <div class="card">
       <h2>Alle ${all.length} Lernwörter üben</h2>
-      <div class="progress"><i style="width:${Math.round(learned/all.length*100)}%"></i></div>
-      <p>${learned} von ${all.length} Wörtern sicher${weak.length?` · <b>${weak.length}</b> Wörter brauchen noch Übung und kommen öfter dran`:""}</p>
-      ${weak.length?`<p class="muted">Üben: ${weak.map(w=>esc(w.w)).join(" · ")}</p>`:""}
+      <p class="muted">Wörter, die du gut kannst, kommen seltener. Schwierige Wörter kommen öfter.</p>
+      ${boxChart(all)}
+      ${weak.length?`<p class="muted" style="margin-top:14px">Üben wir öfter: ${weak.map(w=>esc(w.w)).join(" · ")}</p>`:""}
+      <p><button class="linkish" onclick="showList()">Alle Wörter und Lernstand ansehen</button></p>
       <div class="q" style="font-size:19px;margin:14px 0 4px">Wie schreibst du?</div>
       <div class="seg">
         <button class="${store.mode!=="type"?"on":""}" onclick="store.mode='draw';save();showHome()">✍️ Schreibblatt<br><small>mit dem Stift, dann selbst vergleichen</small></button>
@@ -295,11 +330,25 @@ function showHome(){
     ${(store.custom||[]).length?`<div class="card"><h2>Eigene Wörter</h2><div class="row">
       ${store.custom.map((w,i)=>`<span class="ownw">${esc(w.w)} <small>${TYPES[w.t].name}</small>
         <button onclick="delOwn(${i})" aria-label="löschen">✕</button></span>`).join("")}</div></div>`:""}
-    <p class="muted" style="text-align:center">
-    <button style="background:none;color:var(--muted);text-decoration:underline;font-size:15px" onclick="resetStats()">Fortschritt zurücksetzen</button></p>`;
+`;
+}
+function showList(){
+  $("#homeBtn").style.display="block";
+  const groups=[...LISTS.map(l=>[l.name,l.words]), ...((store.custom||[]).length?[["Eigene Wörter",store.custom]]:[])];
+  $("#app").innerHTML = `<div class="card"><h2>Alle Wörter und Lernstand</h2>
+    <p class="muted">Rot heißt schwierig, grün heißt sitzt. ✓ = komplett richtig, ✗ = mit Fehler.</p>
+    <div class="legend">${BOXLBL.map((l,i)=>`<span><i class="dot" style="background:${BOXCOL[i]}"></i>${l}</span>`).join("")}</div>
+    ${groups.map(([name,ws])=>`<h3>${esc(name)}</h3>
+      <table><tr><th>Wort</th><th>Wortart</th><th>Stand</th><th>✓</th><th>✗</th></tr>
+      ${ws.map(w=>{const s=stat(w.w);return `<tr><td><b>${highlight(w.w,w.s)}</b></td><td>${TYPES[w.t].name}</td>
+        <td><i class="dot" style="background:${BOXCOL[s.b]}"></i>${BOXLBL[s.b]}</td><td>${s.right}</td><td>${s.wrong}</td></tr>`;}).join("")}
+      </table>`).join("")}
+    <div class="footer-actions"><button class="btn sec" onclick="showHome()">← Zurück</button>
+      <button class="linkish" onclick="resetStats()">Lernstand zurücksetzen</button></div></div>`;
+  window.scrollTo(0,0);
 }
 function allWords(){ return [...LISTS.flatMap(l=>l.words), ...(store.custom||[])]; }
-function resetStats(){ if(confirm("Wirklich den ganzen Fortschritt löschen?")){ store.stats={}; save(); showHome(); } }
+function resetStats(){ if(confirm("Wirklich den ganzen Fortschritt löschen?")){ store.stats={}; save(); showHome(); window.scrollTo(0,0); } }
 
 /* ============================================================
    ÜBUNG
@@ -311,7 +360,7 @@ let S = null;
    (höchstens 2x zusätzlich pro Runde). */
 function start(){
   const all = shuffle([...allWords()]);
-  const weak = all.filter(w=>{const s=stat(w.w);return s.wrong>0 && s.box<2;});
+  const weak = all.filter(isWeak);
   const queue = [...all];
   shuffle([...weak]).forEach(w=>{
     const min = Math.floor(queue.length/2);
@@ -466,7 +515,7 @@ function recordSpell(right){
   S.r.spell=right;
   const st=stat(it.w);
   const allRight = S.r.cas && S.r.type && S.r.reason && right;
-  if(allRight){st.right++;st.box=Math.min(st.box+1,3);} else {st.wrong++;st.box=0;}
+  if(allRight){st.right++;st.b = st.b===0 ? 2 : Math.min(5,st.b+1);} else {st.wrong++;st.b=1;}
   save();
   if(!allRight && (S.extra[it.w]||0)<2){
     S.extra[it.w]=(S.extra[it.w]||0)+1;
@@ -485,7 +534,7 @@ function stolQuestion(){
 function checkWrite(){
   const val=norm($("#inp").value);
   if(!val) return;
-  const it=S.it, right = val===it.w;
+  const it=S.it, right = sameWord(val,it.w);
   recordSpell(right);
   $("#inp").disabled=true;
   const tip = `Achte auf: ${(it.s||[]).map(p=>`<mark>${esc(p)}</mark>`).join(" ")}`;
@@ -582,7 +631,7 @@ function selfCheck(right){
 }
 function checkFix(){
   const v=norm($("#inp2").value);
-  if(v===S.it.w){
+  if(sameWord(v,S.it.w)){
     $("#fb2").innerHTML=`<div class="fb ok">Jetzt stimmt es! 👍</div>`;
     setTimeout(()=>{S.idx++;nextWord();},900);
   }else{
@@ -760,10 +809,12 @@ function markLetter(i,el){
 function pickType(k){
   const c=A.cur; c.t=k; c.ticks=new Set();
   document.querySelectorAll("#ct .opt").forEach(b=>b.classList.toggle("right",b.dataset.v===k));
-  const focus=c.w.split(" ").pop(), first=focus[0];
-  const bigWritten = first===first.toUpperCase() && first!==first.toLowerCase();
-  $("#ctfb").innerHTML = (k==="N")!==bigWritten
-    ? `<div class="fb no">Achtung: Du hast „${esc(focus)}“ ${bigWritten?"groß":"klein"} geschrieben. Passt das? Sonst verbessere das Wort oben.</div>` : "";
+  // ersten Buchstaben des gemeinten Worts an die Wahl anpassen (iPad macht oft automatisch groß)
+  const parts=c.w.split(" "), focus=parts.pop();
+  const fixed=(k==="N"?focus[0].toUpperCase():focus[0].toLowerCase())+focus.slice(1);
+  c.w=[...parts,fixed].join(" ");
+  $("#cw").value=c.w;
+  $("#ctfb").innerHTML = fixed!==focus ? `<div class="fb info">Ich habe es für dich ${k==="N"?"groß":"klein"} geschrieben: <b>${esc(c.w)}</b></div>` : "";
   $("#creasons").innerHTML=`<div class="q">Woran erkennst du das?</div>
     ${REASONS[k].map(r=>`<button class="opt check" data-k="${r.k}" onclick="tickOwn('${r.k}',this)">
       <span class="box"></span><span><span class="lbl">${esc(r.t)}</span><small>${esc(r.ex)}</small></span></button>`).join("")}`;
